@@ -1,0 +1,164 @@
+[
+  {
+    "id": "4509bc7c440e1957",
+    "type": "tab",
+    "label": "AHEAD Dispatch Flow",
+    "disabled": false,
+    "info": "Receives AHEAD DSP JSON telemetry via HTTP POST, logs audit CSV, publishes MQTT, and sends Priority-5 ntfy mobile alerts."
+  },
+  {
+    "id": "node_http_in",
+    "type": "http in",
+    "z": "4509bc7c440e1957",
+    "name": "HTTP POST IN",
+    "url": "/ahead-alert",
+    "method": "post",
+    "upload": false,
+    "x": 260,
+    "y": 280,
+    "wires": [
+      [
+        "node_format_csv",
+        "node_http_res",
+        "node_debug_verify",
+        "node_mqtt_pub",
+        "node_format_alert"
+      ]
+    ]
+  },
+  {
+    "id": "node_format_csv",
+    "type": "csv",
+    "z": "4509bc7c440e1957",
+    "name": "Format to Black Box CSV",
+    "sep": ",",
+    "hdrin": "",
+    "hdrout": "none",
+    "multi": "one",
+    "ret": "\\n",
+    "empty": false,
+    "x": 450,
+    "y": 140,
+    "wires": [
+      [
+        "node_save_excel"
+      ]
+    ]
+  },
+  {
+    "id": "node_save_excel",
+    "type": "file",
+    "z": "4509bc7c440e1957",
+    "name": "Save to Audit Trail CSV",
+    "filename": "ahead_audit_trail.csv",
+    "appendNewline": true,
+    "createDir": false,
+    "overwriteFile": "false",
+    "encoding": "none",
+    "x": 670,
+    "y": 140,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "node_http_res",
+    "type": "http response",
+    "z": "4509bc7c440e1957",
+    "name": "HTTP 200 OK",
+    "statusCode": "200",
+    "headers": {},
+    "x": 580,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "node_debug_verify",
+    "type": "debug",
+    "z": "4509bc7c440e1957",
+    "name": "PAYLOAD VERIFY",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 590,
+    "y": 280,
+    "wires": []
+  },
+  {
+    "id": "node_mqtt_pub",
+    "type": "mqtt out",
+    "z": "4509bc7c440e1957",
+    "name": "MQTT PUBLISH",
+    "topic": "ahead/alerts/epicenter",
+    "qos": "2",
+    "retain": "false",
+    "broker": "node_mqtt_broker",
+    "x": 590,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "node_format_alert",
+    "type": "function",
+    "z": "4509bc7c440e1957",
+    "name": "Format Phone Alert",
+    "func": "const p = msg.payload || {};\nmsg.headers = {\n  \"Title\": \"AHEAD ALERT: \" + (p.threat_type || \"CRITICAL_EVENT\"),\n  \"Priority\": \"5\",\n  \"Tags\": \"warning,rotating_light\"\n};\nmsg.payload = \"Epicenter Grid: X=\" + Number(p.calc_x || 0).toFixed(1) + \"m, Y=\" + Number(p.calc_y || 0).toFixed(1) + \"m\";\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "x": 430,
+    "y": 420,
+    "wires": [
+      [
+        "node_http_req"
+      ]
+    ]
+  },
+  {
+    "id": "node_http_req",
+    "type": "http request",
+    "z": "4509bc7c440e1957",
+    "name": "Broadcast via ntfy",
+    "method": "POST",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "https://ntfy.sh/ahead_dispatch",
+    "persist": false,
+    "senderr": false,
+    "x": 660,
+    "y": 420,
+    "wires": [
+      [
+        "node_debug_1"
+      ]
+    ]
+  },
+  {
+    "id": "node_debug_1",
+    "type": "debug",
+    "z": "4509bc7c440e1957",
+    "name": "debug 1",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "false",
+    "x": 860,
+    "y": 420,
+    "wires": []
+  },
+  {
+    "id": "node_mqtt_broker",
+    "type": "mqtt-broker",
+    "name": "Local_Mosquitto",
+    "broker": "localhost",
+    "port": "1883",
+    "clientid": "",
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true
+  }
+]
